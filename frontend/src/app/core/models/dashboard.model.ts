@@ -12,8 +12,8 @@ export interface DashboardResumen {
   horasHombre: number;
   participantes: { docentes: number; estudiantes: number; docentesExternos: number; alumnosExternos: number; otrosExternos: number; total: number };
   alumnosVoluntarios: number;
-  /** Costos de los proyectos: neto = gastos − aportes/ingresos. */
-  costos: { gastos: number; ingresos: number; neto: number; proyectosConCostos: number };
+  /** Inversión: costos de los proyectos finalizados. */
+  costos: { gastos: number; proyectosConCostos: number };
   duracionPromedioDias: number | null;
   tiempoRespuestaPromedioDias: number | null;
 }
@@ -90,8 +90,6 @@ export interface UbicacionContada {
 
 export interface CostoAgrupado {
   gastos: number;
-  ingresos: number;
-  neto: number;
   proyectos: number;
 }
 
@@ -99,7 +97,7 @@ export interface AnalisisCostos {
   porFacultad: (CostoAgrupado & { facultadId: number; facultad: string; etiqueta: string })[];
   porCarrera: (CostoAgrupado & { carrera: string; etiqueta: string })[];
   porTipo: (CostoAgrupado & { tipo: string })[];
-  topProyectos: { proyectoId: number; titulo: string; carrera: string; facultad: string; gastos: number; ingresos: number; neto: number; personas: number }[];
+  topProyectos: { proyectoId: number; titulo: string; carrera: string; facultad: string; gastos: number; personas: number }[];
 }
 
 export interface Dashboard {

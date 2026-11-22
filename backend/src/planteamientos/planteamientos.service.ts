@@ -131,7 +131,6 @@ export class PlanteamientosService {
         estado: true,
         tipoIntervencion: true,
         tipoIntervencionOtro: true,
-        horasHombre: true,
         createdAt: true,
         solicitud: {
           select: {
@@ -147,6 +146,7 @@ export class PlanteamientosService {
             estado: true,
             fechaInicio: true,
             fechaFin: true,
+            horasHombre: true,
             participantesDocentes: true,
             participantesEstudiantes: true,
             participantesDocentesExternos: true,
@@ -196,7 +196,7 @@ export class PlanteamientosService {
         fechaFin: pr?.fechaFin ?? null,
         anio: (pr?.fechaInicio ?? p.createdAt).getFullYear(),
         participantes,
-        horasHombre: pr ? p.horasHombre ?? 0 : 0,
+        horasHombre: pr?.horasHombre ?? 0,
       };
     });
 
@@ -275,7 +275,7 @@ export class PlanteamientosService {
         tiempoEstimado: textoDuracion(dto.duracionCantidad, dto.duracionUnidad),
         duracionCantidad: dto.duracionCantidad,
         duracionUnidad: dto.duracionUnidad,
-        horasHombre: dto.horasHombre,
+        alumnosEstimados: dto.alumnosEstimados,
         tipoIntervencion: dto.tipoIntervencion,
         tipoIntervencionOtro:
           dto.tipoIntervencion === TipoIntervencion.OTRO ? dto.tipoIntervencionOtro : null,
@@ -323,7 +323,7 @@ export class PlanteamientosService {
             : undefined,
         duracionCantidad: dto.duracionCantidad,
         duracionUnidad: dto.duracionUnidad,
-        horasHombre: dto.horasHombre,
+        alumnosEstimados: dto.alumnosEstimados,
         tipoIntervencion: dto.tipoIntervencion,
         // Si el tipo deja de ser OTRO se limpia la descripción (null = vaciar en Prisma)
         tipoIntervencionOtro:

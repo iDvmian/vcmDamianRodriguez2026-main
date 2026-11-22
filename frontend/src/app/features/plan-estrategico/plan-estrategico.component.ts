@@ -77,10 +77,10 @@ export class PlanEstrategicoComponent implements OnInit {
 
   // ── Permisos ────────────────────────────────────────────────
   get currentUser(): any { return this.authService.getCurrentUser(); }
-  get esDecano(): boolean { return this.currentUser?.rol === 'DECANO'; }
-  get canEdit(): boolean {
-    return ['ADMIN', 'GESTOR_VCM', 'DIRECTOR_VCM', 'DECANO'].includes(this.currentUser?.rol ?? '');
-  }
+  /** Solo el Administrador y el Director de VCM ven los planes de todas las facultades. */
+  get veTodasLasFacultades(): boolean { return ['ADMIN', 'DIRECTOR_VCM'].includes(this.currentUser?.rol ?? ''); }
+  /** Solo el Administrador crea, edita y elimina; los demás perfiles consultan. */
+  get canEdit(): boolean { return this.currentUser?.rol === 'ADMIN'; }
 
   // ── Selección actual ────────────────────────────────────────
   get ejes(): EjeEstrategico[] { return this.plan?.ejes ?? []; }
@@ -100,8 +100,8 @@ export class PlanEstrategicoComponent implements OnInit {
 
   // ── Carga ───────────────────────────────────────────────────
   ngOnInit(): void {
-    if (this.esDecano) {
-      // El Decano trabaja siempre con su propia facultad
+    if (!this.veTodasLasFacultades) {
+      // Los demás perfiles trabajan siempre con su propia facultad
       this.service.getMiFacultad().subscribe({
         next: (f) => {
           if (f) {
@@ -139,7 +139,7 @@ export class PlanEstrategicoComponent implements OnInit {
 
   loadPlanes(seleccionar?: number): void {
     this.loading = true;
-    const filtro = this.esDecano ? null : this.facultadId;
+    const filtro = this.veTodasLasFacultades ? this.facultadId : null;
     this.service.getPlanes(filtro).subscribe({
       next: (res) => {
         this.planes = res;

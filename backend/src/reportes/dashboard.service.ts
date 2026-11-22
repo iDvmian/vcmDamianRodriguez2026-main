@@ -60,7 +60,7 @@ export class DashboardService {
             docente: { select: { id: true, nombres: true, apellidos: true, carrera: { select: { nombre: true, facultad: { select: { nombre: true } } } } } },
             proyecto: {
               include: {
-                costos: { select: { tipo: true, monto: true } },
+                costos: { select: { monto: true } },
                 alumnos: {
                   include: {
                     alumno: { select: { id: true, nombres: true, apellidos: true, carrera: { select: { nombre: true } } } },
@@ -113,7 +113,7 @@ export class DashboardService {
           else if (pr.estado === 'EN_PROCESO') f.enProceso++;
           else if (pr.estado === 'PAUSADO') f.pausados++;
           else if (pr.estado === 'CANCELADO') f.cancelados++;
-          f.horasHombre += pl.horasHombre ?? 0;
+          f.horasHombre += pr.horasHombre ?? 0;
           f.docentes += pr.participantesDocentes ?? 0;
           f.estudiantes += pr.participantesEstudiantes ?? 0;
           f.docentesExternos += pr.participantesDocentesExternos ?? 0;
@@ -144,13 +144,15 @@ export class DashboardService {
     const proyectos = planteamientos.flatMap((p) => (p.proyecto ? [{ ...p.proyecto, plant: p }] : []));
     const proyPorEstado = { EN_PROCESO: 0, PAUSADO: 0, FINALIZADO: 0, CANCELADO: 0 };
     let horasHombre = 0;
-    const costos = { gastos: 0, ingresos: 0, proyectosConCostos: 0 };
+    // La inversión solo considera proyectos finalizados
+    const cuentaInversion = (estado: string) => estado === 'FINALIZADO';
+    const costos = { gastos: 0, proyectosConCostos: 0 };
     let sumaDuracionMs = 0;
     const participantes = { docentes: 0, estudiantes: 0, docentesExternos: 0, alumnosExternos: 0, otrosExternos: 0 };
     const alumnosSet = new Set<number>();
     for (const pr of proyectos) {
       proyPorEstado[pr.estado]++;
-      horasHombre += pr.plant.horasHombre ?? 0;
+      horasHombre += pr.horasHombre ?? 0;
       sumaDuracionMs += pr.fechaFin.getTime() - pr.fechaInicio.getTime();
       participantes.docentes += pr.participantesDocentes ?? 0;
       participantes.estudiantes += pr.participantesEstudiantes ?? 0;
@@ -158,61 +160,53 @@ export class DashboardService {
       participantes.alumnosExternos += pr.participantesAlumnosExternos ?? 0;
       participantes.otrosExternos += pr.participantesOtrosExternos ?? 0;
       for (const a of pr.alumnos) alumnosSet.add(a.alumnoId);
-      if (pr.costos.length) costos.proyectosConCostos++;
-      for (const c of pr.costos) {
-        if (c.tipo === 'GASTO') costos.gastos += c.monto;
-        else costos.ingresos += c.monto;
+      if (cuentaInversion(pr.estado)) {
+        if (pr.costos.length) costos.proyectosConCostos++;
+        for (const c of pr.costos) costos.gastos += c.monto;
       }
     }
 
     // ── Análisis de costos ───────────────────────────────────────────────────
-    type Acum = { gastos: number; ingresos: number; proyectos: number };
-    const acumular = (m: Map<string, Acum & Record<string, unknown>>, key: string, base: Record<string, unknown>, g: number, i: number) => {
-      const x = m.get(key) ?? ({ ...base, gastos: 0, ingresos: 0, proyectos: 0 } as Acum & Record<string, unknown>);
+    type Acum = { gastos: number; proyectos: number };
+    const acumular = (m: Map<string, Acum & Record<string, unknown>>, key: string, base: Record<string, unknown>, g: number) => {
+      const x = m.get(key) ?? ({ ...base, gastos: 0, proyectos: 0 } as Acum & Record<string, unknown>);
       x.gastos += g;
-      x.ingresos += i;
       x.proyectos++;
       m.set(key, x);
     };
-    const totalesCosto = (cs: { tipo: string; monto: number }[]) => ({
-      gastos: cs.filter((c) => c.tipo === 'GASTO').reduce((a, c) => a + c.monto, 0),
-      ingresos: cs.filter((c) => c.tipo !== 'GASTO').reduce((a, c) => a + c.monto, 0),
-    });
-    const conNeto = <T extends Acum>(x: T) => ({ ...x, neto: x.gastos - x.ingresos });
+    const totalesCosto = (cs: { monto: number }[]) => ({ gastos: cs.reduce((a, c) => a + c.monto, 0) });
 
     // Por facultad: sobre todas las visibles (igual que la comparación entre facultades)
     const costoFacultad = new Map<string, Acum & Record<string, unknown>>();
     for (const s of todas) {
       const pr = s.planteamiento?.proyecto;
-      if (!pr || !pr.costos.length || !s.facultad) continue;
+      if (!pr || !cuentaInversion(pr.estado) || !pr.costos.length || !s.facultad) continue;
       const t = totalesCosto(pr.costos);
-      acumular(costoFacultad, String(s.facultad.id), { facultadId: s.facultad.id, facultad: s.facultad.nombre, etiqueta: s.facultad.etiqueta }, t.gastos, t.ingresos);
+      acumular(costoFacultad, String(s.facultad.id), { facultadId: s.facultad.id, facultad: s.facultad.nombre, etiqueta: s.facultad.etiqueta }, t.gastos);
     }
     // Por carrera, por tipo y ranking de proyectos: sobre las solicitudes filtradas
     const costoCarrera = new Map<string, Acum & Record<string, unknown>>();
     const costoTipo = new Map<string, Acum & Record<string, unknown>>();
-    const costoProyectos: { proyectoId: number; titulo: string; carrera: string; facultad: string; gastos: number; ingresos: number; neto: number; personas: number }[] = [];
+    const costoProyectos: { proyectoId: number; titulo: string; carrera: string; facultad: string; gastos: number; personas: number }[] = [];
     for (const s of solicitudes) {
       const pr = s.planteamiento?.proyecto;
-      if (!pr || !pr.costos.length) continue;
+      if (!pr || !cuentaInversion(pr.estado) || !pr.costos.length) continue;
       const t = totalesCosto(pr.costos);
-      acumular(costoCarrera, String(s.carreraId ?? 'sin'), { carrera: s.carrera?.nombre ?? 'Sin carrera', etiqueta: s.carrera?.etiqueta ?? 'Sin carrera' }, t.gastos, t.ingresos);
-      acumular(costoTipo, s.planteamiento?.tipoIntervencion ?? 'SIN_TIPO', { tipo: s.planteamiento?.tipoIntervencion ?? 'SIN_TIPO' }, t.gastos, t.ingresos);
+      acumular(costoCarrera, String(s.carreraId ?? 'sin'), { carrera: s.carrera?.nombre ?? 'Sin carrera', etiqueta: s.carrera?.etiqueta ?? 'Sin carrera' }, t.gastos);
+      acumular(costoTipo, s.planteamiento?.tipoIntervencion ?? 'SIN_TIPO', { tipo: s.planteamiento?.tipoIntervencion ?? 'SIN_TIPO' }, t.gastos);
       costoProyectos.push({
         proyectoId: pr.id,
         titulo: s.titulo,
         carrera: s.carrera?.etiqueta ?? '—',
         facultad: s.facultad?.etiqueta ?? '—',
         gastos: t.gastos,
-        ingresos: t.ingresos,
-        neto: t.gastos - t.ingresos,
         personas:
           (pr.participantesDocentes ?? 0) + (pr.participantesEstudiantes ?? 0) + (pr.participantesDocentesExternos ?? 0) +
           (pr.participantesAlumnosExternos ?? 0) + (pr.participantesOtrosExternos ?? 0),
       });
     }
     const ordenar = (m: Map<string, Acum & Record<string, unknown>>) =>
-      [...m.values()].map((x) => conNeto(x)).sort((a, b) => b.gastos - a.gastos);
+      [...m.values()].sort((a, b) => b.gastos - a.gastos);
     const analisisCostos = {
       porFacultad: ordenar(costoFacultad),
       porCarrera: ordenar(costoCarrera),
@@ -240,7 +234,7 @@ export class DashboardService {
       t.planteamientos++;
       if (p.proyecto) {
         t.proyectos++;
-        t.horasHombre += p.horasHombre ?? 0;
+        t.horasHombre += p.proyecto.horasHombre ?? 0;
       }
       tipos.set(k, t);
     }
@@ -348,7 +342,7 @@ export class DashboardService {
       if (p.estado === 'APROBADO') d.aprobados++;
       if (p.proyecto) {
         d.proyectos++;
-        d.horasHombre += p.horasHombre ?? 0;
+        d.horasHombre += p.proyecto.horasHombre ?? 0;
       }
       docentes.set(p.docenteId, d);
     }
@@ -402,8 +396,6 @@ export class DashboardService {
         alumnosVoluntarios: alumnosSet.size,
         costos: {
           gastos: costos.gastos,
-          ingresos: costos.ingresos,
-          neto: costos.gastos - costos.ingresos,
           proyectosConCostos: costos.proyectosConCostos,
         },
         duracionPromedioDias: proyectos.length ? round1(sumaDuracionMs / proyectos.length / DIA_MS) : null,

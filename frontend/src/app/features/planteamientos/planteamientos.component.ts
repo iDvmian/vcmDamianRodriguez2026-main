@@ -105,7 +105,7 @@ export class PlanteamientosComponent implements OnInit {
       descripcion: ['', Validators.required],
       duracionCantidad: [null, [Validators.required, Validators.min(1), Validators.max(999)]],
       duracionUnidad: ['MESES', Validators.required],
-      horasHombre: [null, [Validators.required, Validators.min(1), Validators.max(100000)]],
+      alumnosEstimados: [null, [Validators.required, Validators.min(1), Validators.max(10000)]],
       tipoIntervencion: [null, Validators.required],
       tipoIntervencionOtro: ['', Validators.maxLength(100)],
     });
@@ -144,6 +144,13 @@ export class PlanteamientosComponent implements OnInit {
   readonly unidadesDuracion = UNIDADES_DURACION;
   getTipoLabel = tipoIntervencionLabel;
 
+  /** El docente responsable es quien crea el planteamiento: se asigna solo, no se elige. */
+  get docenteResponsable(): string {
+    const d = this.editingItem?.docente;
+    if (d) return `${d.nombres} ${d.apellidos}`;
+    const u: any = this.currentUser;
+    return u ? `${u.nombres ?? ''} ${u.apellidos ?? ''}`.trim() : '—';
+  }
   get esOtroTipo(): boolean { return this.form.get('tipoIntervencion')?.value === 'OTRO'; }
 
   get currentUser() { return this.authService.getCurrentUser(); }
@@ -285,7 +292,7 @@ export class PlanteamientosComponent implements OnInit {
       descripcion: item.descripcion,
       duracionCantidad: item.duracionCantidad ?? null,
       duracionUnidad: item.duracionUnidad ?? 'MESES',
-      horasHombre: item.horasHombre ?? null,
+      alumnosEstimados: item.alumnosEstimados ?? null,
       tipoIntervencion: item.tipoIntervencion ?? null,
       tipoIntervencionOtro: item.tipoIntervencionOtro ?? '',
     });
@@ -297,7 +304,7 @@ export class PlanteamientosComponent implements OnInit {
       this.form.get('descripcion')?.enable();
       this.form.get('duracionCantidad')?.enable();
       this.form.get('duracionUnidad')?.enable();
-      this.form.get('horasHombre')?.enable();
+      this.form.get('alumnosEstimados')?.enable();
       this.form.get('tipoIntervencion')?.enable();
       this.form.get('tipoIntervencionOtro')?.enable();
     }
@@ -318,7 +325,7 @@ export class PlanteamientosComponent implements OnInit {
         descripcion: raw.descripcion,
         duracionCantidad: Number(raw.duracionCantidad),
         duracionUnidad: raw.duracionUnidad,
-        horasHombre: Number(raw.horasHombre),
+        alumnosEstimados: Number(raw.alumnosEstimados),
         tipoIntervencion: raw.tipoIntervencion,
         tipoIntervencionOtro: raw.tipoIntervencion === 'OTRO' ? raw.tipoIntervencionOtro?.trim() : undefined,
       };
@@ -332,7 +339,7 @@ export class PlanteamientosComponent implements OnInit {
         descripcion: raw.descripcion,
         duracionCantidad: Number(raw.duracionCantidad),
         duracionUnidad: raw.duracionUnidad,
-        horasHombre: Number(raw.horasHombre),
+        alumnosEstimados: Number(raw.alumnosEstimados),
         tipoIntervencion: raw.tipoIntervencion,
         tipoIntervencionOtro: raw.tipoIntervencion === 'OTRO' ? raw.tipoIntervencionOtro?.trim() : undefined,
       };

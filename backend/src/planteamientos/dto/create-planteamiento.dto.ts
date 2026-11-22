@@ -34,11 +34,11 @@ export class CreatePlanteamientoDto {
   @IsEnum(UnidadDuracion, { message: 'La unidad de duración no es válida' })
   duracionUnidad: UnidadDuracion;
 
-  @ApiProperty({ example: 120, description: 'Horas hombre totales destinadas al proyecto' })
-  @IsInt({ message: 'Las horas hombre deben ser un número entero' })
-  @Min(1, { message: 'Las horas hombre deben ser al menos 1' })
-  @Max(100000)
-  horasHombre: number;
+  @ApiProperty({ example: 20, description: 'Cantidad de alumnos que se estima participarán' })
+  @IsInt({ message: 'Los alumnos estimados deben ser un número entero' })
+  @Min(1, { message: 'Debes estimar al menos 1 alumno' })
+  @Max(10000)
+  alumnosEstimados: number;
 
   @ApiProperty({ enum: TipoIntervencion, example: TipoIntervencion.CHARLA })
   @IsEnum(TipoIntervencion, { message: 'El tipo de intervención no es válido' })

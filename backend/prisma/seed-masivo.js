@@ -10,12 +10,12 @@
  *
  * ES EL ÚNICO SCRIPT DE DATOS DE DEMOSTRACIÓN: deja todo el sistema poblado.
  *
- * Crea: 7 facultades con sus carreras, 1 decano por facultad, 1 director de VCM,
+ * Crea: las 8 facultades reales de la UCM con sus carreras de pregrado, 1 decano por facultad, 1 director de VCM,
  * gestores, 1 encargado por carrera, docentes, clientes, 150 alumnos voluntarios y
  * 600 solicitudes repartidas en planteamientos y proyectos (con historial de seguimiento).
  * Cada solicitud queda asociada a uno de los programas de vinculación y a un alcance
  * (regional, nacional o internacional). Los programas no se borran, pero se asocian a su facultad.
- * Cada proyecto trae su desglose de costos (gastos y aportes), personas alcanzadas, alumnos
+ * Cada proyecto trae su desglose de costos (costos), personas alcanzadas, alumnos
  * y observaciones. Cada facultad recibe sus Planes de Desarrollo Estratégico (ejes → objetivos
  * globales → objetivos específicos → indicadores); el de la Facultad de Ciencias de la Ingeniería
  * 2024 – 2028 parte de las Definiciones Estratégicas FACSI.
@@ -72,21 +72,26 @@ const APELLIDOS = ['González','Muñoz','Rojas','Díaz','Pérez','Soto','Contrer
 const persona = () => ({ nombres: pick(NOMBRES), apellidos: `${pick(APELLIDOS)} ${pick(APELLIDOS)}` });
 
 // ─── Facultades y carreras ───────────────────────────────────────────────────
+// Estructura real de la Universidad Católica del Maule (8 facultades). Se incluyen solo carreras de
+// pregrado que la UCM imparte (sedes Talca y Curicó), según su oferta académica publicada.
+// Los nombres de los decanos son ficticios.
 const FACULTADES = [
   { nombre: 'Facultad de Ciencias de la Salud', etiqueta: 'FCS', decano: ['Mauricio','Lagos Pinto'], carreras: [
-    ['Enfermería','ENF'],['Kinesiología','KIN'],['Nutrición y Dietética','NUT'],['Fonoaudiología','FON'],['Obstetricia y Puericultura','OBS'],['Medicina','MED'],['Tecnología Médica','TMED'],['Terapia Ocupacional','TOC'],['Odontología','ODO']] },
+    ['Enfermería','ENF'],['Kinesiología','KIN'],['Nutrición y Dietética','NUT'],['Obstetricia y Puericultura','OBS'],['Psicología','PSI'],['Tecnología Médica','TMED'],['Terapia Ocupacional','TOC']] },
+  { nombre: 'Facultad de Medicina', etiqueta: 'FMED', decano: ['Raimundo','Salazar Fuentes'], carreras: [
+    ['Medicina','MED'],['Bioingeniería Médica','BIOM'],['Química y Farmacia','QYF'],['Bachillerato en Ciencias Biomédicas','BCB']] },
   { nombre: 'Facultad de Ciencias Agrarias y Forestales', etiqueta: 'FCAF', decano: ['Roberto','Alarcón Tobar'], carreras: [
-    ['Agronomía','AGR'],['Ingeniería Forestal','FOR'],['Ingeniería en Recursos Naturales Renovables','IRNR'],['Medicina Veterinaria','VET'],['Ingeniería en Producción Agroindustrial','IPA'],['Ingeniería en Viticultura y Enología','VIT']] },
+    ['Agronomía','AGR'],['Ingeniería en Biotecnología','BIOT'],['Medicina Veterinaria','VET'],['Ingeniería en Recursos Naturales','IRN']] },
   { nombre: 'Facultad de Ciencias Básicas', etiqueta: 'FCB', decano: ['Patricio','Meza Aravena'], carreras: [
-    ['Química y Farmacia','QYF'],['Bioquímica','BQ'],['Biotecnología','BIOT'],['Licenciatura en Física','FIS'],['Licenciatura en Matemática','MAT'],['Ingeniería en Estadística','EST'],['Licenciatura en Química','QUI']] },
+    ['Pedagogía en Ciencias con mención','PCI'],['Pedagogía en Matemática y Computación','PMC'],['Ingeniería en Estadística','EST'],['Geología','GEO'],['Ingeniería Matemática','IMAT']] },
   { nombre: 'Facultad de Ciencias de la Ingeniería', etiqueta: 'FCI', decano: ['Álvaro','Cerda Bravo'], carreras: [
-    ['Ingeniería Civil Industrial','ICI'],['Ingeniería Civil Informática','INF'],['Ingeniería Civil Mecánica','ICM'],['Ingeniería Civil Eléctrica','ICE'],['Ingeniería Civil en Obras Civiles','ICO'],['Ingeniería en Construcción','CON'],['Ingeniería Civil en Minas','IMIN'],['Ingeniería Civil Química','IQ'],['Ingeniería en Prevención de Riesgos','PRE']] },
+    ['Arquitectura','ARQ'],['Ingeniería Civil','ICIV'],['Ingeniería Civil Industrial','ICI'],['Ingeniería Civil Informática','INF'],['Ingeniería Civil Electrónica','ICEL'],['Ingeniería en Construcción','CON'],['Construcción Civil','CCIV'],['Ingeniería Ejecución en Geomensura','GEOM'],['Ingeniería en Ejecución Industrial','IEI'],['Ingeniería en Automatización y Control','IAC'],['Ingeniería Ejecución en Computación e Informática','IECI']] },
   { nombre: 'Facultad de Ciencias Religiosas y Filosóficas', etiqueta: 'FCRF', decano: ['Joaquín','Paredes Salinas'], carreras: [
-    ['Pedagogía en Religión','PRE-REL'],['Teología','TEO'],['Licenciatura en Filosofía','FIL'],['Licenciatura en Ciencias Religiosas','LCR']] },
+    ['Pedagogía en Religión y Filosofía','PREF']] },
   { nombre: 'Facultad de Ciencias Sociales y Económicas', etiqueta: 'FCSE', decano: ['Gustavo','Ibáñez Cornejo'], carreras: [
-    ['Trabajo Social','TSO'],['Psicología','PSI'],['Derecho','DER'],['Contador Público y Auditor','CPA'],['Ingeniería Comercial','ICOM'],['Administración Pública','ADP'],['Sociología','SOC'],['Periodismo','PER'],['Ingeniería en Gestión Turística','TUR'],['Publicidad','PUB']] },
+    ['Administración Pública','ADP'],['Trabajo Social','TSO'],['Contador Público y Auditor','CPA'],['Contador Auditor','CAU'],['Derecho','DER'],['Ingeniería Comercial','ICOM'],['Sociología','SOC'],['Ingeniería de Ejecución en Administración de Empresas','IEAE']] },
   { nombre: 'Facultad de Ciencias de la Educación', etiqueta: 'FCE', decano: ['Hernán','Villalobos Ortiz'], carreras: [
-    ['Pedagogía en Educación Parvularia','EPA'],['Pedagogía en Educación Básica','EBA'],['Pedagogía en Educación Media en Matemática','PMAT'],['Pedagogía en Educación Media en Lenguaje y Comunicación','PLEN'],['Pedagogía en Educación Física','PEF'],['Pedagogía en Inglés','PING'],['Pedagogía en Educación Diferencial','PDIF'],['Pedagogía en Historia y Geografía','PHG']] },
+    ['Pedagogía en Educación General Básica con Mención','EGB'],['Pedagogía en Educación Parvularia con Mención','EPA'],['Pedagogía en Educación Especial','EES'],['Pedagogía en Educación Física','PEF'],['Pedagogía en Historia, Geografía y Ciencias Sociales','PHG']] },
 ];
 const COMUNAS = [['Talca',30],['Curicó',14],['Linares',12],['Constitución',6],['Cauquenes',5],['San Clemente',4],['Maule',4],['Molina',4],['Parral',3],['San Javier',3],['Pelarco',2],['Colbún',2],['Teno',2],['Villa Alegre',2],['Longaví',2],['Río Claro',1],['Curepto',1],['Chanco',1],['Romeral',1],['Sagrada Familia',1],['Empedrado',1],['Pencahue',1]];
 const TIPOS_CLIENTE = [['JUNTA_VECINOS',22],['ONG',14],['ESTABLECIMIENTO_EDUCACIONAL',24],['EMPRESA_PRIVADA',10],['ORGANISMO_PUBLICO',14],['PERSONA_NATURAL',10],['OTRO',6]];
@@ -169,7 +174,6 @@ const PROGRAMA_FACULTAD = {
 // ─── Costos de proyecto ─────────────────────────────────────────────────────
 // [concepto, mínimo, máximo] en pesos
 const GASTOS = [['Traslado', 40000, 400000], ['Alimentación', 30000, 250000], ['Materiales e insumos', 50000, 500000], ['Honorarios de expositor externo', 80000, 600000], ['Impresión y material de difusión', 20000, 150000], ['Arriendo de espacio o equipos', 60000, 450000], ['Alojamiento', 90000, 500000], ['Seguros y permisos', 20000, 120000]];
-const APORTES = [['Aporte de la facultad', 100000, 800000], ['Aporte del solicitante', 50000, 400000], ['Fondo concursable de vinculación', 150000, 1000000]];
 const monto = (min, max, factor = 1) => Math.max(5000, Math.round((int(min, max) * factor) / 5000) * 5000);
 
 // ─── Plan de Desarrollo Estratégico (modelo FACSI 2024 – 2028) ─────────────
@@ -413,7 +417,7 @@ async function main() {
     plaData.push({
       descripcion: `Se propone una intervención de tipo ${TIPO_TEXTO[p.tipoInt].toLowerCase()} sobre ${p.tema}, con sesiones planificadas, material de apoyo y evaluación final con el solicitante.`,
       tiempoEstimado: `${cant} ${unidad === 'DIAS' ? 'días' : unidad === 'SEMANAS' ? 'semanas' : 'meses'}`,
-      duracionCantidad: cant, duracionUnidad: unidad, horasHombre: int(8, 240),
+      duracionCantidad: cant, duracionUnidad: unidad, alumnosEstimados: int(5, 40),
       tipoIntervencion: p.tipoInt, tipoIntervencionOtro: p.tipoInt === 'OTRO' ? 'Actividad comunitaria mixta' : null,
       estado: p.pla, motivoRechazo: p.pla === 'RECHAZADO' ? pick(MOTIVOS_PLA) : null,
       solicitudId: p.solicitudId, docenteId: p.docenteId, createdAt: p.fPla, updatedAt: p.fPla,
@@ -444,7 +448,7 @@ async function main() {
     p.ini = ini; p.fin = fin;
     const doc = int(1, 4), est = int(3, 25);
     proData.push({
-      estado: p.pro, fechaInicio: ini, fechaFin: fin,
+      estado: p.pro, fechaInicio: ini, fechaFin: fin, horasHombre: int(8, 240),
       participantesDocentes: doc, participantesEstudiantes: est,
       participantesDocentesExternos: rand() < 0.3 ? int(1, 6) : 0,
       participantesAlumnosExternos: rand() < 0.5 ? int(5, 80) : 0,
@@ -479,7 +483,7 @@ async function main() {
   await bulk('proyectoAlumno', paData);
   await bulk('observacion', obsData);
 
-  // costos: gastos (siempre) y aportes (a veces) de cada proyecto
+  // costos: de 2 a 5 líneas por proyecto
   const costoData = [];
   for (const p of conProyecto) {
     const proyectoId = proPorPla.get(plaPorSol.get(p.solicitudId));
@@ -487,15 +491,7 @@ async function main() {
     const conceptos = [...GASTOS].sort(() => rand() - 0.5).slice(0, int(2, 5));
     const fecha = () => { const f = addDias(p.ini, int(0, Math.max(1, Math.round((p.fin - p.ini) / DIA)))); return f > ahora ? ahora : f; };
     for (const [concepto, min, max] of conceptos) {
-      costoData.push({ proyectoId, concepto, tipo: 'GASTO', monto: monto(min, max, factor), fecha: fecha() });
-    }
-    if (rand() < 0.55) {
-      const [concepto, min, max] = pick(APORTES);
-      costoData.push({ proyectoId, concepto, tipo: 'INGRESO', monto: monto(min, max), fecha: fecha() });
-      if (rand() < 0.2) {
-        const [c2, min2, max2] = pick(APORTES.filter(([n]) => n !== concepto));
-        costoData.push({ proyectoId, concepto: c2, tipo: 'INGRESO', monto: monto(min2, max2), fecha: fecha() });
-      }
+      costoData.push({ proyectoId, concepto, monto: monto(min, max, factor), fecha: fecha() });
     }
   }
   await bulk('costoProyecto', costoData);

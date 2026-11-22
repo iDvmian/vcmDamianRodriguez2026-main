@@ -5,7 +5,7 @@
   <div class="page__header">
     <h1 class="page__title"><i class="ti ti-target-arrow"></i> Plan de Desarrollo Estratégico</h1>
     <p-select
-      *ngIf="!esDecano"
+      *ngIf="veTodasLasFacultades"
       [(ngModel)]="facultadId"
       (ngModelChange)="onFacultadChange()"
       [options]="facultades"
@@ -16,7 +16,7 @@
       [style]="{ 'min-width': '320px' }"
       appendTo="body"
     />
-    <span *ngIf="esDecano && facultadNombre" class="facultad-chip">{{ facultadNombre }}</span>
+    <span *ngIf="!veTodasLasFacultades && facultadNombre" class="facultad-chip">{{ facultadNombre }}</span>
   </div>
 
   <section class="panel">
@@ -45,7 +45,7 @@
             </div>
           </td>
         </tr>
-        <tr *ngIf="!planes.length"><td [attr.colspan]="5" class="vacio">Esta facultad aún no tiene un PDE. Crea el primero con el botón PDE.</td></tr>
+        <tr *ngIf="!planes.length"><td [attr.colspan]="5" class="vacio">{{ canEdit ? "Esta facultad aún no tiene un PDE. Crea el primero con el botón PDE." : "Esta facultad aún no tiene un PDE registrado." }}</td></tr>
       </tbody>
     </table>
     <div class="info" *ngIf="planId !== null"><i class="ti ti-info-circle"></i><span><b>PDE seleccionado: {{ planActual?.periodo }}.</b> Los ejes estratégicos, objetivos e indicadores mostrados corresponden a este PDE.</span></div>

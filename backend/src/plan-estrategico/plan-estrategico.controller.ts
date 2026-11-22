@@ -9,7 +9,8 @@ import { CreatePlanDto, QueryPlanesDto, UpdatePlanDto } from './dto/plan.dto';
 import { PlanEstrategicoService } from './plan-estrategico.service';
 
 const LECTURA = [Role.ADMIN, Role.GESTOR_VCM, Role.ENCARGADO_CARRERA, Role.DOCENTE, Role.DECANO, Role.DIRECTOR_VCM];
-const EDICION = [Role.ADMIN, Role.GESTOR_VCM, Role.DIRECTOR_VCM, Role.DECANO];
+/** Solo el Administrador crea, edita y elimina; los demás perfiles consultan. */
+const EDICION = [Role.ADMIN];
 
 @ApiTags('Plan estratégico')
 @ApiBearerAuth()
@@ -18,15 +19,15 @@ export class PlanEstrategicoController {
   constructor(private readonly service: PlanEstrategicoService) {}
 
   @Get('mi-facultad')
-  @Roles(Role.DECANO)
-  @ApiOperation({ summary: 'Facultad del Decano en sesión' })
+  @Roles(...LECTURA)
+  @ApiOperation({ summary: 'Facultad del usuario en sesión (null si ve todas las facultades)' })
   miFacultad(@Request() req: { user: CurrentUser }) {
     return this.service.miFacultad(req.user);
   }
 
   @Get('planes')
   @Roles(...LECTURA)
-  @ApiOperation({ summary: 'Listar los planes de desarrollo estratégico (el Decano solo ve los de su facultad)' })
+  @ApiOperation({ summary: 'Listar los planes de desarrollo estratégico (solo el Administrador y el Director de VCM ven todas las facultades)' })
   findPlanes(@Query() query: QueryPlanesDto, @Request() req: { user: CurrentUser }) {
     return this.service.findPlanes(query, req.user);
   }

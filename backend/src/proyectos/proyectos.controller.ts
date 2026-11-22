@@ -224,7 +224,7 @@ export class ProyectosController {
 
   @Post(':id/costos')
   @Roles(Role.DOCENTE, Role.ADMIN, Role.GESTOR_VCM, Role.DIRECTOR_VCM)
-  @ApiOperation({ summary: 'Agregar una línea de costo (ingreso o gasto) al proyecto' })
+  @ApiOperation({ summary: 'Agregar una línea de costo al proyecto' })
   @ApiCreatedResponse({ description: 'Costo registrado; devuelve la lista y los totales' })
   @ApiNotFoundResponse({ description: 'Proyecto no encontrado' })
   @ApiForbiddenResponse({ description: 'Sin permiso para editar los costos de este proyecto' })

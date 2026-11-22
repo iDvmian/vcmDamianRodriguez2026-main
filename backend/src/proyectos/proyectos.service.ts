@@ -100,14 +100,14 @@ export class ProyectosService {
     const { page = 1, limit = 10, orden = 'RECIENTES' } = query;
     const skip = (page - 1) * limit;
 
-    // El gasto total es una suma de filas relacionadas, que la base de datos no permite ordenar directamente:
+    // El costo total es una suma de filas relacionadas, que la base de datos no permite ordenar directamente:
     // se calcula por proyecto, se ordena y se pagina en memoria.
     if (orden === 'GASTO_DESC' || orden === 'GASTO_ASC') {
       const filas = await this.prisma.proyecto.findMany({
         where,
-        select: { id: true, costos: { select: { tipo: true, monto: true } } },
+        select: { id: true, costos: { select: { monto: true } } },
       });
-      const gasto = (c: { tipo: string; monto: number }[]) => c.filter((x) => x.tipo === 'GASTO').reduce((a, x) => a + x.monto, 0);
+      const gasto = (c: { monto: number }[]) => c.reduce((a, x) => a + x.monto, 0);
       const signo = orden === 'GASTO_DESC' ? -1 : 1;
       const ids = filas
         .map((f) => ({ id: f.id, gasto: gasto(f.costos) }))
@@ -230,6 +230,7 @@ export class ProyectosService {
           planteamientoId: dto.planteamientoId,
           fechaInicio: new Date(dto.fechaInicio),
           fechaFin: new Date(dto.fechaFin),
+          horasHombre: dto.horasHombre,
           participantesDocentes: dto.participantesDocentes,
           participantesEstudiantes: dto.participantesEstudiantes,
           participantesDocentesExternos: dto.participantesDocentesExternos,
@@ -250,7 +251,6 @@ export class ProyectosService {
           data: dto.costos.map((c) => ({
             proyectoId: created.id,
             concepto: c.concepto.trim(),
-            tipo: c.tipo,
             monto: c.monto,
             ...(c.fecha ? { fecha: new Date(c.fecha) } : {}),
           })),
@@ -316,6 +316,7 @@ export class ProyectosService {
     const dataToUpdate: Record<string, unknown> = {};
     if (dto.fechaInicio !== undefined) dataToUpdate.fechaInicio = new Date(dto.fechaInicio);
     if (dto.fechaFin !== undefined) dataToUpdate.fechaFin = new Date(dto.fechaFin);
+    if (dto.horasHombre !== undefined) dataToUpdate.horasHombre = dto.horasHombre;
     // undefined = no tocar; null = vaciar el dato
     if (dto.participantesDocentes !== undefined) dataToUpdate.participantesDocentes = dto.participantesDocentes;
     if (dto.participantesEstudiantes !== undefined) dataToUpdate.participantesEstudiantes = dto.participantesEstudiantes;
@@ -462,7 +463,7 @@ export class ProyectosService {
     return { data: null, message: 'Archivo eliminado', statusCode: 200 };
   }
 
-  // ── Costos del proyecto (ingresos y gastos) ─────────────────────────────
+  // ── Costos del proyecto ─────────────────────────────
   /** Gestión (Admin, Gestor, Director) edita cualquier proyecto; el docente solo los suyos. */
   private async proyectoEditableParaCostos(proyectoId: number, currentUser: CurrentUser) {
     const proyecto = await this.prisma.proyecto.findUnique({
@@ -481,9 +482,8 @@ export class ProyectosService {
       where: { proyectoId },
       orderBy: [{ fecha: 'asc' }, { id: 'asc' }],
     });
-    const ingresos = costos.filter((c) => c.tipo === 'INGRESO').reduce((a, c) => a + c.monto, 0);
-    const gastos = costos.filter((c) => c.tipo === 'GASTO').reduce((a, c) => a + c.monto, 0);
-    return { costos, totales: { ingresos, gastos, saldo: ingresos - gastos } };
+    const total = costos.reduce((a, c) => a + c.monto, 0);
+    return { costos, totales: { total } };
   }
 
   async addCosto(proyectoId: number, dto: CreateCostoDto, currentUser: CurrentUser) {
@@ -492,7 +492,6 @@ export class ProyectosService {
       data: {
         proyectoId,
         concepto: dto.concepto.trim(),
-        tipo: dto.tipo,
         monto: dto.monto,
         ...(dto.fecha ? { fecha: new Date(dto.fecha) } : {}),
       },
@@ -508,7 +507,6 @@ export class ProyectosService {
       where: { id: costoId },
       data: {
         ...(dto.concepto !== undefined ? { concepto: dto.concepto.trim() } : {}),
-        ...(dto.tipo !== undefined ? { tipo: dto.tipo } : {}),
         ...(dto.monto !== undefined ? { monto: dto.monto } : {}),
         ...(dto.fecha ? { fecha: new Date(dto.fecha) } : {}),
       },

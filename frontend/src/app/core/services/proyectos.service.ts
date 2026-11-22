@@ -3,13 +3,14 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import { Proyecto, Observacion, EstadoProyecto, CostosProyecto, TipoCosto } from '../models/proyecto.model';
+import { Proyecto, Observacion, EstadoProyecto, CostosProyecto } from '../models/proyecto.model';
 import { PaginatedResponse } from '../models/paginated-response.model';
 
 export interface CreateProyectoDto {
   planteamientoId: number;
   fechaInicio: string;
   fechaFin: string;
+  horasHombre: number;
   alumnoIds?: number[];
   participantesDocentes?: number;
   participantesEstudiantes?: number;
@@ -22,6 +23,7 @@ export interface CreateProyectoDto {
 export interface UpdateProyectoDto {
   fechaInicio?: string;
   fechaFin?: string;
+  horasHombre?: number;
   alumnoIds?: number[];
   // null = vaciar el dato
   participantesDocentes?: number | null;
@@ -37,7 +39,6 @@ export interface UpdateEstadoProyectoDto {
 
 export interface CostoDto {
   concepto: string;
-  tipo: TipoCosto;
   monto: number;
   fecha?: string;
 }

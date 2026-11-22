@@ -17,7 +17,7 @@ export interface Planteamiento {
   tiempoEstimado: string;
   duracionCantidad?: number | null;
   duracionUnidad?: UnidadDuracion | null;
-  horasHombre?: number | null;
+  alumnosEstimados?: number | null;
   tipoIntervencion?: TipoIntervencion | null;
   tipoIntervencionOtro?: string | null;
   estado: EstadoPlanteamiento;

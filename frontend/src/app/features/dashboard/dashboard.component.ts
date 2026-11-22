@@ -349,10 +349,10 @@ export class DashboardComponent implements OnInit {
   readonly optsBarra = this.baseOptions(true);
 
 
-  /** Gasto por persona alcanzada; null si no hay datos. */
-  costoPorPersona(d: Dashboard): number | null {
-    const personas = d.resumen.participantes.total;
-    return personas > 0 && d.resumen.costos.proyectosConCostos > 0 ? d.resumen.costos.gastos / personas : null;
+  /** Costo promedio por proyecto finalizado con costos; null si no hay datos. */
+  costoPromedio(d: Dashboard): number | null {
+    const n = d.resumen.costos.proyectosConCostos;
+    return n > 0 ? d.resumen.costos.gastos / n : null;
   }
 
   get costoPorFacultad(): boolean {

@@ -14,3 +14,21 @@ export async function facultadDelDecano(
   const u = await prisma.user.findUnique({ where: { id: user.id }, select: { facultadId: true } });
   return u?.facultadId ?? -1;
 }
+
+/**
+ * Alcance del Plan de Desarrollo Estratégico: solo el Administrador y el Director de VCM ven los planes
+ * de todas las facultades. Los demás perfiles ven únicamente los de su facultad (la asignada al usuario
+ * o, si no tiene, la de su carrera).
+ * Devuelve null si el usuario ve todas las facultades; -1 si no tiene facultad asignada (no ve nada).
+ */
+export async function facultadDePlanVisible(
+  prisma: PrismaService,
+  user: { id: number; rol: string },
+): Promise<number | null> {
+  if (user.rol === Role.ADMIN || user.rol === Role.DIRECTOR_VCM) return null;
+  const u = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: { facultadId: true, carrera: { select: { facultadId: true } } },
+  });
+  return u?.facultadId ?? u?.carrera?.facultadId ?? -1;
+}

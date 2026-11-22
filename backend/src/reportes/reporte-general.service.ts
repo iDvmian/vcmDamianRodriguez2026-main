@@ -56,7 +56,7 @@ const CATALOGO: Record<TipoReporte, Columna[]> = {
     { key: 'fechaInicio', label: 'Inicio', peso: 9, defecto: true },
     { key: 'fechaFin', label: 'Fin', peso: 9, defecto: true },
     { key: 'horas', label: 'Horas hombre', peso: 7, defecto: true },
-    { key: 'gasto', label: 'Gasto del proyecto', peso: 10, defecto: true },
+    { key: 'gasto', label: 'Costo del proyecto', peso: 10, defecto: true },
     { key: 'docentes', label: 'Docentes', peso: 7, defecto: false },
     { key: 'estudiantes', label: 'Estudiantes', peso: 8, defecto: false },
     { key: 'docentesExt', label: 'Docentes externos', peso: 8, defecto: false },
@@ -277,7 +277,7 @@ export class ReporteGeneralService {
           include: {
             docente: { select: { nombres: true, apellidos: true } },
             solicitud: { include: { carrera: true } },
-            proyecto: { select: { id: true } },
+            proyecto: { select: { id: true, horasHombre: true } },
           },
           orderBy: { createdAt: orderDir },
           take: LIMITE_MAXIMO,
@@ -287,7 +287,7 @@ export class ReporteGeneralService {
       total = count;
       filasRaw = rows.map((p: any) => ({
         estado: p.estado,
-        horas: p.horasHombre ?? 0,
+        horas: p.proyecto?.horasHombre ?? 0,
         personas: 0,
         fila: {
           id: String(p.id),
@@ -298,7 +298,7 @@ export class ReporteGeneralService {
           ciudad: p.solicitud?.ciudad ?? '—',
           tipo: fmtTipo(p.tipoIntervencion, p.tipoIntervencionOtro),
           duracion: p.tiempoEstimado || '—',
-          horas: num(p.horasHombre),
+          horas: num(p.proyecto?.horasHombre),
           fecha: fmtFecha(p.createdAt),
           tieneProyecto: p.proyecto ? 'Sí' : 'No',
           descripcion: p.descripcion ?? '',
@@ -326,7 +326,7 @@ export class ReporteGeneralService {
               },
             },
             alumnos: { include: { alumno: { select: { nombres: true, apellidos: true } } } },
-            costos: { select: { tipo: true, monto: true } },
+            costos: { select: { monto: true } },
           },
           orderBy: { fechaInicio: orderDir },
           take: LIMITE_MAXIMO,
@@ -342,11 +342,10 @@ export class ReporteGeneralService {
           (p.participantesDocentesExternos ?? 0) +
           (p.participantesAlumnosExternos ?? 0) +
           (p.participantesOtrosExternos ?? 0);
-        // Solo se informa el gasto (los aportes no se consideran)
-        const gasto = (p.costos ?? []).filter((c: any) => c.tipo === 'GASTO').reduce((a: number, c: any) => a + c.monto, 0);
+        const gasto = (p.costos ?? []).reduce((a: number, c: any) => a + c.monto, 0);
         return {
           estado: p.estado,
-          horas: pl?.horasHombre ?? 0,
+          horas: p.horasHombre ?? 0,
           personas: totalPersonas,
           gasto,
           fila: {
@@ -359,7 +358,7 @@ export class ReporteGeneralService {
             tipo: fmtTipo(pl?.tipoIntervencion, pl?.tipoIntervencionOtro),
             fechaInicio: fmtFecha(p.fechaInicio),
             fechaFin: fmtFecha(p.fechaFin),
-            horas: num(pl?.horasHombre),
+            horas: num(p.horasHombre),
             gasto: gasto > 0 ? pesos(gasto) : '—',
             docentes: num(p.participantesDocentes),
             estudiantes: num(p.participantesEstudiantes),
@@ -526,7 +525,7 @@ export class ReporteGeneralService {
         doc.text(`Registros por estado: ${r.resumen.porEstado.map((e) => `${e.estado}: ${e.cantidad}`).join('   ')}`, M, doc.y, { width: pageW });
         if (r.resumen.horasTotales !== null) doc.text(`Horas hombre totales: ${r.resumen.horasTotales}`, M, doc.y, { width: pageW });
         if (r.resumen.personasTotales !== null) doc.text(`Personas alcanzadas (total): ${r.resumen.personasTotales}`, M, doc.y, { width: pageW });
-        if (r.resumen.gastoTotal !== null) doc.text(`Gasto total de los proyectos: ${pesos(r.resumen.gastoTotal)}`, M, doc.y, { width: pageW });
+        if (r.resumen.gastoTotal !== null) doc.text(`Costo total de los proyectos: ${pesos(r.resumen.gastoTotal)}`, M, doc.y, { width: pageW });
       }
 
       // Pie de página en todas las páginas

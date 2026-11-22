@@ -34,7 +34,7 @@ import { ProgramasService } from '../../core/services/programas.service';
 import { UsuariosService } from '../../core/services/usuarios.service';
 import { TIPOS_INTERVENCION } from '../../core/constants/tipos-intervencion';
 import { ALCANCE_OPCIONES } from '../../core/models/solicitud.model';
-import { Proyecto, Observacion, EstadoProyecto, CostoProyecto, TipoCosto, TotalesCosto } from '../../core/models/proyecto.model';
+import { Proyecto, Observacion, EstadoProyecto, CostoProyecto, TotalesCosto } from '../../core/models/proyecto.model';
 
 interface PlanteamientoOption {
   id: number;
@@ -99,8 +99,8 @@ export class ProyectosComponent implements OnInit {
     { label: 'Más recientes', value: 'RECIENTES' },
     { label: 'Fecha de inicio: más reciente', value: 'FECHA_INICIO_DESC' },
     { label: 'Fecha de inicio: más antigua', value: 'FECHA_INICIO_ASC' },
-    { label: 'Mayor gasto', value: 'GASTO_DESC' },
-    { label: 'Menor gasto', value: 'GASTO_ASC' },
+    { label: 'Mayor costo', value: 'GASTO_DESC' },
+    { label: 'Menor costo', value: 'GASTO_ASC' },
     { label: 'Más alumnos', value: 'ALUMNOS_DESC' },
     { label: 'Menos alumnos', value: 'ALUMNOS_ASC' },
   ];
@@ -137,13 +137,9 @@ export class ProyectosComponent implements OnInit {
   nuevaObservacion = '';
   addingObservacion = false;
 
-  // Costos del proyecto (ingresos y gastos)
+  // Costos del proyecto
   costos: CostoProyecto[] = [];
-  readonly tiposCosto: { label: string; value: TipoCosto }[] = [
-    { label: 'Gasto (−)', value: 'GASTO' },
-    { label: 'Ingreso (+)', value: 'INGRESO' },
-  ];
-  costoForm: { concepto: string; tipo: TipoCosto; monto: number | null } = { concepto: '', tipo: 'GASTO', monto: null };
+  costoForm: { concepto: string; monto: number | null } = { concepto: '', monto: null };
   editandoCostoId: number | null = null;
   guardandoCosto = false;
 
@@ -154,8 +150,8 @@ export class ProyectosComponent implements OnInit {
   costosDialogVisible = false;
 
   // Costos que se agregan al crear el proyecto (se envían junto con el proyecto)
-  nuevosCostos: { concepto: string; tipo: TipoCosto; monto: number }[] = [];
-  nuevoCostoForm: { concepto: string; tipo: TipoCosto; monto: number | null } = { concepto: '', tipo: 'GASTO', monto: null };
+  nuevosCostos: { concepto: string; monto: number }[] = [];
+  nuevoCostoForm: { concepto: string; monto: number | null } = { concepto: '', monto: null };
 
   get nuevoCostoValido(): boolean {
     const f = this.nuevoCostoForm;
@@ -163,18 +159,16 @@ export class ProyectosComponent implements OnInit {
   }
 
   get totalesNuevosCostos(): TotalesCosto {
-    const ingresos = this.nuevosCostos.filter((c) => c.tipo === 'INGRESO').reduce((a, c) => a + c.monto, 0);
-    const gastos = this.nuevosCostos.filter((c) => c.tipo === 'GASTO').reduce((a, c) => a + c.monto, 0);
-    return { ingresos, gastos, saldo: ingresos - gastos };
+    return { total: this.nuevosCostos.reduce((a, c) => a + c.monto, 0) };
   }
 
   agregarCostoNuevo(): void {
     if (!this.nuevoCostoValido) return;
     this.nuevosCostos = [
       ...this.nuevosCostos,
-      { concepto: this.nuevoCostoForm.concepto.trim(), tipo: this.nuevoCostoForm.tipo, monto: Math.round(Number(this.nuevoCostoForm.monto)) },
+      { concepto: this.nuevoCostoForm.concepto.trim(), monto: Math.round(Number(this.nuevoCostoForm.monto)) },
     ];
-    this.nuevoCostoForm = { concepto: '', tipo: this.nuevoCostoForm.tipo, monto: null };
+    this.nuevoCostoForm = { concepto: '', monto: null };
   }
 
   quitarCostoNuevo(i: number): void {
@@ -208,6 +202,7 @@ export class ProyectosComponent implements OnInit {
         planteamientoId: [null, Validators.required],
         fechaInicio: ['', Validators.required],
         fechaFin: ['', Validators.required],
+        horasHombre: [null, [Validators.required, Validators.min(1), Validators.max(100000)]],
         alumnoIds: [{ value: [], disabled: true }],
         participantesDocentes: [null, [Validators.min(0), Validators.max(100000)]],
         participantesEstudiantes: [null, [Validators.min(0), Validators.max(100000)]],
@@ -280,9 +275,7 @@ export class ProyectosComponent implements OnInit {
   }
 
   get totalesCosto(): TotalesCosto {
-    const ingresos = this.costos.filter((c) => c.tipo === 'INGRESO').reduce((a, c) => a + c.monto, 0);
-    const gastos = this.costos.filter((c) => c.tipo === 'GASTO').reduce((a, c) => a + c.monto, 0);
-    return { ingresos, gastos, saldo: ingresos - gastos };
+    return { total: this.costos.reduce((a, c) => a + c.monto, 0) };
   }
 
   /** $1.234.567 (pesos chilenos, sin decimales). */
@@ -290,21 +283,10 @@ export class ProyectosComponent implements OnInit {
     return '$' + Math.abs(Math.round(n)).toLocaleString('es-CL');
   }
 
-  /** +$200.000 / −$700.000 según el tipo. */
-  fmtCosto(c: { tipo: TipoCosto; monto: number }): string {
-    return (c.tipo === 'INGRESO' ? '+' : '−') + this.fmtPesos(c.monto);
-  }
-
-  /** Resultado (ingresos − gastos) del proyecto para la lista; null si no tiene costos cargados. */
-  saldoProyecto(p: Proyecto): { saldo: number } | null {
+  /** Costo total del proyecto para la lista; null si no tiene costos cargados. */
+  costoProyecto(p: Proyecto): number | null {
     const costos = p.costos ?? [];
-    if (!costos.length) return null;
-    const saldo = costos.reduce((a, c) => a + (c.tipo === 'INGRESO' ? c.monto : -c.monto), 0);
-    return { saldo };
-  }
-
-  fmtSaldo(n: number): string {
-    return (n > 0 ? '+' : n < 0 ? '−' : '') + this.fmtPesos(n);
+    return costos.length ? costos.reduce((a, c) => a + c.monto, 0) : null;
   }
 
   // Permitir agregar observaciones a los 6 roles del endpoint (no CLIENTE).
@@ -604,11 +586,11 @@ export class ProyectosComponent implements OnInit {
   // ── Crear / Editar ──────────────────────────────────────────
   openCreate(): void {
     this.editingItem = null;
-    this.form.reset({ planteamientoId: null, fechaInicio: '', fechaFin: '', alumnoIds: [], participantesDocentes: null, participantesEstudiantes: null, participantesDocentesExternos: null, participantesAlumnosExternos: null, participantesOtrosExternos: null });
+    this.form.reset({ planteamientoId: null, fechaInicio: '', fechaFin: '', horasHombre: null, alumnoIds: [], participantesDocentes: null, participantesEstudiantes: null, participantesDocentesExternos: null, participantesAlumnosExternos: null, participantesOtrosExternos: null });
     this.form.get('planteamientoId')?.enable();
     this.form.get('alumnoIds')?.disable();
     this.nuevosCostos = [];
-    this.nuevoCostoForm = { concepto: '', tipo: 'GASTO', monto: null };
+    this.nuevoCostoForm = { concepto: '', monto: null };
     this.faltaPersonas = false;
     this.faltaCostos = false;
     this.alumnoOptions = [];
@@ -621,6 +603,7 @@ export class ProyectosComponent implements OnInit {
       planteamientoId: item.planteamientoId,
       fechaInicio: this.toDateInput(item.fechaInicio),
       fechaFin: this.toDateInput(item.fechaFin),
+      horasHombre: item.horasHombre ?? null,
       alumnoIds: item.alumnos?.map(pa => pa.alumnoId) ?? [],
       participantesDocentes: item.participantesDocentes ?? null,
       participantesEstudiantes: item.participantesEstudiantes ?? null,
@@ -682,6 +665,7 @@ export class ProyectosComponent implements OnInit {
       const dto: UpdateProyectoDto = {
         fechaInicio: raw.fechaInicio,
         fechaFin: raw.fechaFin,
+        horasHombre: Number(raw.horasHombre),
         alumnoIds: raw.alumnoIds ?? [],
         // Vacío = null, para que al borrar un número también se borre en la base
         participantesDocentes: this.numOrNull(raw.participantesDocentes),
@@ -699,6 +683,7 @@ export class ProyectosComponent implements OnInit {
         planteamientoId: raw.planteamientoId,
         fechaInicio: raw.fechaInicio,
         fechaFin: raw.fechaFin,
+        horasHombre: Number(raw.horasHombre),
         alumnoIds: raw.alumnoIds ?? [],
         participantesDocentes: this.numOrNull(raw.participantesDocentes) ?? undefined,
         participantesEstudiantes: this.numOrNull(raw.participantesEstudiantes) ?? undefined,
@@ -781,12 +766,12 @@ export class ProyectosComponent implements OnInit {
   // ── Costos ──────────────────────────────────────────────────
   editarCosto(c: CostoProyecto): void {
     this.editandoCostoId = c.id;
-    this.costoForm = { concepto: c.concepto, tipo: c.tipo, monto: c.monto };
+    this.costoForm = { concepto: c.concepto, monto: c.monto };
   }
 
   cancelarEdicionCosto(): void {
     this.editandoCostoId = null;
-    this.costoForm = { concepto: '', tipo: 'GASTO', monto: null };
+    this.costoForm = { concepto: '', monto: null };
   }
 
   get costoValido(): boolean {
@@ -796,7 +781,7 @@ export class ProyectosComponent implements OnInit {
 
   guardarCosto(): void {
     if (!this.detailItem || !this.costoValido) return;
-    const dto = { concepto: this.costoForm.concepto.trim(), tipo: this.costoForm.tipo, monto: Math.round(Number(this.costoForm.monto)) };
+    const dto = { concepto: this.costoForm.concepto.trim(), monto: Math.round(Number(this.costoForm.monto)) };
     const peticion = this.editandoCostoId
       ? this.service.updateCosto(this.detailItem.id, this.editandoCostoId, dto)
       : this.service.addCosto(this.detailItem.id, dto);
@@ -819,7 +804,7 @@ export class ProyectosComponent implements OnInit {
 
   confirmRemoveCosto(c: CostoProyecto): void {
     this.confirmationService.confirm({
-      message: `¿Eliminar "${c.concepto}" (${this.fmtCosto(c)})?`,
+      message: `¿Eliminar "${c.concepto}" (${this.fmtPesos(c.monto)})?`,
       header: 'Confirmar',
       acceptLabel: 'Eliminar',
       rejectLabel: 'Cancelar',

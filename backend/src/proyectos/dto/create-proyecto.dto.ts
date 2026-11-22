@@ -25,6 +25,13 @@ export class CreateProyectoDto {
   @Type(() => Number)
   alumnoIds?: number[];
 
+  @ApiProperty({ example: 120, description: 'Horas hombre totales del proyecto' })
+  @IsInt({ message: 'Las horas hombre deben ser un número entero' })
+  @Min(1, { message: 'Las horas hombre deben ser al menos 1' })
+  @Max(100000)
+  @Type(() => Number)
+  horasHombre: number;
+
   @ApiPropertyOptional({ example: 3, description: 'Docentes alcanzados por la intervención' })
   @IsOptional()
   @IsInt({ message: 'Debe ser un número entero' })
@@ -65,7 +72,7 @@ export class CreateProyectoDto {
   @Type(() => Number)
   participantesOtrosExternos?: number;
 
-  @ApiProperty({ type: [CreateCostoDto], description: 'Desglose de costos (ingresos y gastos): al menos una línea' })
+  @ApiProperty({ type: [CreateCostoDto], description: 'Desglose de costos: al menos una línea' })
   @IsArray()
   @ArrayMinSize(1, { message: 'Debes registrar al menos una línea de costo' })
   @ArrayMaxSize(100)

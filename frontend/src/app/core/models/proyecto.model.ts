@@ -35,23 +35,18 @@ export interface ArchivoProyecto {
   createdAt: string;
 }
 
-export type TipoCosto = 'INGRESO' | 'GASTO';
-
 export interface CostoProyecto {
   id: number;
   concepto: string;
-  tipo: TipoCosto;
-  /** Siempre positivo; el signo lo da el tipo (ingreso +, gasto -). */
+  /** Monto del costo en pesos (siempre positivo). */
   monto: number;
   fecha: string;
   proyectoId: number;
 }
 
 export interface TotalesCosto {
-  ingresos: number;
-  gastos: number;
-  /** ingresos - gastos */
-  saldo: number;
+  /** Suma de todos los costos del proyecto. */
+  total: number;
 }
 
 export interface CostosProyecto {
@@ -64,6 +59,8 @@ export interface Proyecto {
   estado: EstadoProyecto;
   fechaInicio: string;
   fechaFin: string;
+  /** Horas hombre totales del proyecto. */
+  horasHombre?: number | null;
   participantesDocentes?: number | null;
   participantesEstudiantes?: number | null;
   participantesDocentesExternos?: number | null;

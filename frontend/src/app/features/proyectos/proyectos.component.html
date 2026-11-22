@@ -159,8 +159,8 @@
           >
             {{ getDocenteNombre(proy) }}
           </td>
-          <td class="col-costo" [title]="'Ingresos − gastos del proyecto'">
-            <span *ngIf="saldoProyecto(proy) as c; else sinCosto" [class.costo--pos]="c.saldo > 0" [class.costo--neg]="c.saldo < 0">{{ fmtSaldo(c.saldo) }}</span>
+          <td class="col-costo" [title]="'Costo total del proyecto'">
+            <span *ngIf="costoProyecto(proy) !== null; else sinCosto">{{ fmtPesos(costoProyecto(proy)!) }}</span>
             <ng-template #sinCosto><span class="text-muted">—</span></ng-template>
           </td>
           <td class="col-actions">
@@ -275,6 +275,18 @@
         </small>
       </div>
 
+      <!-- Horas hombre -->
+      <div class="field field--full">
+        <label class="field__label">Horas hombre <span class="required">*</span></label>
+        <div class="horas" [class.horas--error]="form.get('horasHombre')?.invalid && form.get('horasHombre')?.touched">
+          <input type="number" min="1" max="100000" formControlName="horasHombre" placeholder="0" class="horas__input" />
+          <span class="horas__unidad">horas</span>
+        </div>
+        <small class="field__error" *ngIf="form.get('horasHombre')?.invalid && form.get('horasHombre')?.touched">
+          Ingresa las horas hombre (mínimo 1)
+        </small>
+      </div>
+
       <!-- Personas alcanzadas: solo el total; el desglose se abre aparte -->
       <div class="field field--full">
         <label class="field__label">Personas alcanzadas por la intervención <span *ngIf="!editingItem" class="required">*</span></label>
@@ -318,10 +330,8 @@
       <div class="field field--full" *ngIf="!editingItem">
         <label class="field__label">Costo del proyecto <span class="required">*</span></label>
         <div class="resumen" [class.resumen--error]="faltaCostos && nuevosCostos.length === 0">
-          <span class="resumen__valor"
-            [class.costos__monto--ingreso]="totalesNuevosCostos.saldo > 0"
-            [class.costos__monto--gasto]="totalesNuevosCostos.saldo < 0">
-            {{ nuevosCostos.length ? fmtSaldo(totalesNuevosCostos.saldo) : '$0' }}
+          <span class="resumen__valor">
+            {{ nuevosCostos.length ? fmtPesos(totalesNuevosCostos.total) : '$0' }}
             <small>{{ nuevosCostos.length }} {{ nuevosCostos.length === 1 ? 'línea' : 'líneas' }}</small>
           </span>
           <button type="button" class="resumen__btn" (click)="costosDialogVisible = true">
@@ -395,15 +405,6 @@
             placeholder="Concepto (ej: Traslado, Alimentación)"
             (keydown.enter)="$event.preventDefault(); agregarCostoNuevo()"
           />
-          <p-select
-            class="costos__tipo"
-            [options]="tiposCosto"
-            optionLabel="label"
-            optionValue="value"
-            [ngModelOptions]="{ standalone: true }"
-            [(ngModel)]="nuevoCostoForm.tipo"
-            appendTo="body"
-          />
           <input
             type="number"
             class="costos__input costos__input--monto"
@@ -423,7 +424,7 @@
           <tbody>
             <tr *ngFor="let c of nuevosCostos; let i = index">
               <td>{{ c.concepto }}</td>
-              <td class="costos__num" [class.costos__monto--ingreso]="c.tipo === 'INGRESO'" [class.costos__monto--gasto]="c.tipo === 'GASTO'">{{ fmtCosto(c) }}</td>
+              <td class="costos__num">{{ fmtPesos(c.monto) }}</td>
               <td class="costos__acciones">
                 <button class="btn-icon btn-icon--delete" type="button" title="Quitar" (click)="quitarCostoNuevo(i)"><i class="ti ti-trash"></i></button>
               </td>
@@ -431,14 +432,14 @@
           </tbody>
           <tfoot>
             <tr class="costos__final">
-              <td>Resultado final</td>
-              <td class="costos__num" [class.costos__monto--ingreso]="totalesNuevosCostos.saldo > 0" [class.costos__monto--gasto]="totalesNuevosCostos.saldo < 0">{{ fmtSaldo(totalesNuevosCostos.saldo) }}</td>
+              <td>Costo total</td>
+              <td class="costos__num">{{ fmtPesos(totalesNuevosCostos.total) }}</td>
               <td></td>
             </tr>
           </tfoot>
         </table>
       </div>
-      <small class="field__hint">Gasto resta y ingreso suma. Después podrás agregar o corregir costos desde "Ver" en el proyecto.</small>
+      <small class="field__hint">Después podrás agregar o corregir costos desde "Ver" en el proyecto.</small>
       <ng-template pTemplate="footer">
         <div class="dialog-footer">
           <button class="btn-save" type="button" (click)="costosDialogVisible = false"><i class="ti ti-check"></i> Listo</button>
@@ -488,6 +489,10 @@
       <div class="detail__item">
         <span class="detail__label">Fecha de fin</span>
         <span class="detail__value">{{ detailItem.fechaFin | date: 'dd/MM/yyyy' }}</span>
+      </div>
+      <div class="detail__item">
+        <span class="detail__label">Horas hombre</span>
+        <span class="detail__value">{{ detailItem.horasHombre ?? '—' }}</span>
       </div>
       <div class="detail__item">
         <span class="detail__label">Docentes alcanzados</span>
@@ -577,16 +582,8 @@
           class="costos__input costos__input--concepto"
           [(ngModel)]="costoForm.concepto"
           maxlength="200"
-          placeholder="Concepto (ej: Traslado, Alimentación, Aporte facultad)"
+          placeholder="Concepto (ej: Traslado, Alimentación)"
           (keyup.enter)="guardarCosto()"
-        />
-        <p-select
-          class="costos__tipo"
-          [options]="tiposCosto"
-          optionLabel="label"
-          optionValue="value"
-          [(ngModel)]="costoForm.tipo"
-          appendTo="body"
         />
         <input
           type="number"
@@ -611,7 +608,7 @@
         <tbody>
           <tr *ngFor="let c of costos">
             <td>{{ c.concepto }}</td>
-            <td class="costos__num" [class.costos__monto--ingreso]="c.tipo === 'INGRESO'" [class.costos__monto--gasto]="c.tipo === 'GASTO'">{{ fmtCosto(c) }}</td>
+            <td class="costos__num">{{ fmtPesos(c.monto) }}</td>
             <td class="costos__acciones" *ngIf="canEditCostos(detailItem)">
               <button class="btn-icon" type="button" title="Editar" (click)="editarCosto(c)"><i class="ti ti-pencil"></i></button>
               <button class="btn-icon btn-icon--delete" type="button" title="Eliminar" (click)="confirmRemoveCosto(c)"><i class="ti ti-trash"></i></button>
@@ -619,19 +616,9 @@
           </tr>
         </tbody>
         <tfoot>
-          <tr>
-            <td>Total ingresos</td>
-            <td class="costos__num costos__monto--ingreso">+{{ fmtPesos(totalesCosto.ingresos) }}</td>
-            <td *ngIf="canEditCostos(detailItem)"></td>
-          </tr>
-          <tr>
-            <td>Total gastos</td>
-            <td class="costos__num costos__monto--gasto">−{{ fmtPesos(totalesCosto.gastos) }}</td>
-            <td *ngIf="canEditCostos(detailItem)"></td>
-          </tr>
           <tr class="costos__final">
-            <td>Resultado final</td>
-            <td class="costos__num" [class.costos__monto--ingreso]="totalesCosto.saldo > 0" [class.costos__monto--gasto]="totalesCosto.saldo < 0">{{ fmtSaldo(totalesCosto.saldo) }}</td>
+            <td>Costo total</td>
+            <td class="costos__num">{{ fmtPesos(totalesCosto.total) }}</td>
             <td *ngIf="canEditCostos(detailItem)"></td>
           </tr>
         </tfoot>

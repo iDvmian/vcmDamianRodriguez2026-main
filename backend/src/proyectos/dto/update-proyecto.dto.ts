@@ -21,6 +21,14 @@ export class UpdateProyectoDto {
   @IsDateString()
   fechaFin?: string;
 
+  @ApiPropertyOptional({ example: 120, description: 'Horas hombre totales del proyecto' })
+  @IsOptional()
+  @IsInt({ message: 'Las horas hombre deben ser un número entero' })
+  @Min(1)
+  @Max(100000)
+  @Type(() => Number)
+  horasHombre?: number;
+
   @ApiPropertyOptional({ example: 3, description: 'Docentes alcanzados por la intervención' })
   @IsOptional()
   @IsInt({ message: 'Debe ser un número entero' })

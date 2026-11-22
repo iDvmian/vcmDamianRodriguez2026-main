@@ -223,6 +223,13 @@
         </ng-template>
       </div>
 
+      <!-- Docente responsable: se asigna solo (quien crea el planteamiento) -->
+      <div class="field field--full">
+        <label class="field__label">Docente responsable</label>
+        <div class="field__readonly">{{ docenteResponsable }}</div>
+        <small class="field__hint" *ngIf="!editingItem">Se asigna automáticamente a tu usuario</small>
+      </div>
+
       <!-- Descripción -->
       <div class="field field--full">
         <label class="field__label">
@@ -305,22 +312,21 @@
         </small>
       </div>
 
-      <!-- Horas hombre -->
+      <!-- Alumnos estimados -->
       <div class="field">
         <label class="field__label">
-          Horas hombre <span *ngIf="!viewOnly" class="required">*</span>
+          Alumnos que participarán (estimado) <span *ngIf="!viewOnly" class="required">*</span>
         </label>
         <input
           pInputText
           type="number"
           min="1"
-          formControlName="horasHombre"
-          placeholder="Ej: 120"
+          formControlName="alumnosEstimados"
+          placeholder="Ej: 20"
           class="field__input field__number"
         />
-        <small class="field__hint">Total de horas destinadas al proyecto</small>
-        <small class="field__error" *ngIf="form.get('horasHombre')?.invalid && form.get('horasHombre')?.touched">
-          Ingresa las horas hombre (mínimo 1)
+        <small class="field__error" *ngIf="form.get('alumnosEstimados')?.invalid && form.get('alumnosEstimados')?.touched">
+          Ingresa una cantidad estimada de alumnos (mínimo 1)
         </small>
       </div>
 

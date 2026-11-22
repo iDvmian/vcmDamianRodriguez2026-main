@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { CurrentUser } from '../auth/strategies/jwt.strategy';
-import { facultadDelDecano } from '../common/alcance';
+import { facultadDePlanVisible } from '../common/alcance';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { CreateNodoDto, UpdateNodoDto } from './dto/nodo.dto';
@@ -43,10 +43,10 @@ export class PlanEstrategicoService {
   ) {}
 
   // ── Alcance ───────────────────────────────────────────────
-  /** El Decano solo puede ver y editar los planes de su facultad. */
+  /** Solo el Administrador y el Director de VCM acceden a todas las facultades; los demás, solo a la suya. */
   private async verificarFacultad(user: CurrentUser, facultadId: number): Promise<void> {
-    const facultadDecano = await facultadDelDecano(this.prisma, user);
-    if (facultadDecano !== null && facultadDecano !== facultadId) {
+    const facultadVisible = await facultadDePlanVisible(this.prisma, user);
+    if (facultadVisible !== null && facultadVisible !== facultadId) {
       throw new ForbiddenException('Este plan no pertenece a tu facultad');
     }
   }
@@ -91,15 +91,15 @@ export class PlanEstrategicoService {
 
   // ── Planes ────────────────────────────────────────────────
   async miFacultad(user: CurrentUser) {
-    const id = await facultadDelDecano(this.prisma, user);
+    const id = await facultadDePlanVisible(this.prisma, user);
     const data = id && id > 0 ? await this.prisma.facultad.findUnique({ where: { id }, select: { id: true, nombre: true, etiqueta: true } }) : null;
     return { data, message: 'Facultad obtenida exitosamente', statusCode: 200 };
   }
 
   async findPlanes(query: QueryPlanesDto, user: CurrentUser) {
-    const facultadDecano = await facultadDelDecano(this.prisma, user);
+    const facultadVisible = await facultadDePlanVisible(this.prisma, user);
     const where: Prisma.PlanEstrategicoWhereInput = {};
-    if (facultadDecano !== null) where.facultadId = facultadDecano;
+    if (facultadVisible !== null) where.facultadId = facultadVisible;
     else if (query.facultadId !== undefined) where.facultadId = query.facultadId;
     const data = await this.prisma.planEstrategico.findMany({
       where,
@@ -115,10 +115,6 @@ export class PlanEstrategicoService {
   }
 
   async createPlan(dto: CreatePlanDto, user: CurrentUser) {
-    // El Decano siempre crea planes en su propia facultad
-    const facultadDecano = await facultadDelDecano(this.prisma, user);
-    if (facultadDecano !== null) dto = { ...dto, facultadId: facultadDecano };
-    await this.verificarFacultad(user, dto.facultadId);
     const facultad = await this.prisma.facultad.findUnique({ where: { id: dto.facultadId } });
     if (!facultad) throw new NotFoundException('Facultad no encontrada');
     const periodo = dto.periodo.trim();

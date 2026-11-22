@@ -13,7 +13,7 @@ export interface CreatePlanteamientoDto {
   descripcion: string;
   duracionCantidad: number;
   duracionUnidad: UnidadDuracion;
-  horasHombre: number;
+  alumnosEstimados: number;
   tipoIntervencion: TipoIntervencion;
   tipoIntervencionOtro?: string;
 }
@@ -22,7 +22,7 @@ export interface UpdatePlanteamientoDto {
   descripcion?: string;
   duracionCantidad?: number;
   duracionUnidad?: UnidadDuracion;
-  horasHombre?: number;
+  alumnosEstimados?: number;
   tipoIntervencion?: TipoIntervencion;
   tipoIntervencionOtro?: string;
 }
